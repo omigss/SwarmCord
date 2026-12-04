@@ -5,9 +5,9 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
-return {
-  base: process.env.VITE_BASE || '/',
-  plugins: [
+  return {
+    base: process.env.VITE_BASE || '/',
+    plugins: [
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like

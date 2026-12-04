@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Claimed peer account identity and preferences stored privately per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address associated with the claimed account.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Peer display name shared across P2P servers.",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional compressed profile picture or SVG sketch data URL.",
+          "maxLength": 200000
+        },
+        "bannerUrl": {
+          "type": "string",
+          "description": "Optional custom profile banner CSS color/gradient or compressed image data URL.",
+          "maxLength": 200000
+        },
+        "peerFingerprint": {
+          "type": "string",
+          "description": "Hexadecimal local peer fingerprint.",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[A-F0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile was claimed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "peerFingerprint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedServer": {
+      "title": "SavedServer",
+      "description": "Saved P2P server metadata (magnet link, roles, channels) for a claimed user without logging ephemeral chat history.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Deterministic server ID derived from the infoHash.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID that owns this saved server bookmark.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "infoHash": {
+          "type": "string",
+          "description": "40-character hexadecimal BitTorrent-style swarm infoHash.",
+          "minLength": 40,
+          "maxLength": 40,
+          "pattern": "^[a-fA-F0-9]{40}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Server display name.",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "magnetUri": {
+          "type": "string",
+          "description": "Magnet URI used to reconnect to the P2P swarm.",
+          "minLength": 20,
+          "maxLength": 1024,
+          "pattern": "^magnet:\\?xt=urn:btih:"
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "Optional server emblem image URL or data URL.",
+          "maxLength": 200000
+        },
+        "bannerUrl": {
+          "type": "string",
+          "description": "Optional custom server banner color/gradient or compressed image data URL.",
+          "maxLength": 200000
+        },
+        "serverOwnerId": {
+          "type": "string",
+          "description": "Peer ID of the server founder (empty while awaiting initial peer sync).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "localRoleIds": {
+          "type": "array",
+          "description": "Role IDs assigned to the claimed user within this server."
+        },
+        "channels": {
+          "type": "array",
+          "description": "Channel definitions (text and voice) saved for quick swarm reconnection."
+        },
+        "roles": {
+          "type": "array",
+          "description": "Server RBAC roles saved for offline structure hydration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the P2P server was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the saved server record was last synced."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "infoHash",
+        "name",
+        "magnetUri",
+        "serverOwnerId",
+        "localRoleIds",
+        "channels",
+        "roles",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private claimed user profile containing email PII, accessible strictly by the owning Firebase UID."
+    },
+    "/users/{userId}/servers/{serverId}": {
+      "schema": {
+        "$ref": "#/entities/SavedServer"
+      },
+      "description": "Subcollection of saved P2P servers belonging to the claimed user, isolated by ownerUid."
+    }
+  }
+}

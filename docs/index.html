@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SwarmCord — Zero-Log Magnet P2P Chat, Voice & Screen Share</title>
+    <meta
+      name="description"
+      content="Private Discord-style chat, voice channels, screen sharing, soundboard, and 1-on-1 direct calls running peer-to-peer over WebRTC and magnet links with zero server logging."
+    />
+    <meta property="og:title" content="SwarmCord — Zero-Log Magnet P2P Chat, Voice & Screen Share" />
+    <meta
+      property="og:description"
+      content="Real-time P2P servers, 1-on-1 direct messaging, voice channels, soundboard, and customizable RBAC roles with zero server message logging."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #0d0e14;
+        --ink-muted: #525866;
+        --ink-subtle: #697080;
+        --canvas: #ffffff;
+        --canvas-soft: #f8fafc;
+        --hero-bg: #090d16;
+        --hero-card: rgba(15, 22, 36, 0.78);
+        --border: rgba(13, 14, 20, 0.09);
+        --border-strong: rgba(13, 14, 20, 0.16);
+        --accent: #0369a1;
+        --accent-bright: #06b6d4;
+        --accent-hover: #075985;
+        --amber: #fbbf24;
+        --radius-card: 16px;
+        --radius-inner: 10px;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent-bright);
+        outline-offset: 2px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* Top Bar: Strict 3-Zone Single Row Contract */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .header-inner {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .brand-wordmark {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .main-nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .main-nav a {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .main-nav a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 6px;
+      }
+
+      .header-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 18px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: #ffffff;
+        font-size: 0.875rem;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .header-cta:hover {
+        background: #1e293b;
+        transform: translateY(-1px);
+      }
+
+      /* Dark Atmospheric Hero Band (PortWatch-inspired) */
+      .hero-band {
+        position: relative;
+        background: var(--hero-bg);
+        color: #ffffff;
+        padding: 64px 0 112px;
+        overflow: hidden;
+      }
+
+      .hero-backdrop {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, #090d16 0%, #0f172a 55%, #0a1929 100%);
+      }
+
+      .hero-backdrop img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 45%;
+        opacity: 0.42;
+        display: block;
+      }
+
+      .hero-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          95deg,
+          rgba(9, 13, 22, 0.94) 0%,
+          rgba(9, 13, 22, 0.82) 52%,
+          rgba(9, 13, 22, 0.72) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(9, 13, 22, 0.35) 0%,
+          rgba(9, 13, 22, 0.88) 100%
+        );
+      }
+
+      .hero-grid {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+        gap: 40px;
+        align-items: center;
+      }
+
+      .hero-title {
+        margin: 0;
+        font-size: clamp(2.5rem, 4.6vw, 4.25rem);
+        font-weight: 700;
+        line-height: 1.03;
+        letter-spacing: -0.035em;
+        color: #ffffff;
+        text-wrap: balance;
+      }
+
+      .hero-verdict {
+        display: block;
+        margin-top: 8px;
+        color: var(--amber);
+      }
+
+      .hero-lead {
+        margin: 22px 0 0;
+        max-width: 56ch;
+        font-size: 1.0625rem;
+        line-height: 1.65;
+        color: #cbd5e1;
+      }
+
+      .hero-actions {
+        margin-top: 28px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .btn-primary-launch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 13px 26px;
+        border-radius: 12px;
+        background: var(--accent-bright);
+        color: #06101c;
+        font-size: 0.95rem;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn-primary-launch:hover {
+        background: #22d3ee;
+        transform: translateY(-1px);
+      }
+
+      .link-secondary-hero {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: #e2e8f0;
+        padding: 10px 4px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 150ms ease;
+      }
+
+      .link-secondary-hero:hover {
+        color: #ffffff;
+        text-decoration: underline;
+        text-underline-offset: 6px;
+      }
+
+      .hero-panels {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .hero-glass-card {
+        background: var(--hero-card);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: var(--radius-card);
+        padding: 20px 22px;
+      }
+
+      .glass-kicker {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #93c5fd;
+      }
+
+      .glass-metric {
+        margin-top: 8px;
+        font-family: var(--font-mono);
+        font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .glass-copy {
+        margin: 8px 0 0;
+        font-size: 0.875rem;
+        line-height: 1.55;
+        color: #cbd5e1;
+      }
+
+      .glass-meta {
+        margin-top: 12px;
+        font-size: 0.78rem;
+        color: #94a3b8;
+      }
+
+      /* Overlapping Elevated Overview Card (PortWatch signature card) */
+      .overview-wrap {
+        position: relative;
+        z-index: 5;
+        margin-top: -64px;
+      }
+
+      .overview-card {
+        background: var(--canvas);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: 0 22px 50px -24px rgba(13, 14, 20, 0.18);
+        padding: 28px 30px;
+      }
+
+      .overview-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .overview-eyebrow {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--ink-subtle);
+      }
+
+      .overview-big {
+        margin: 6px 0 0;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .overview-figure {
+        font-size: clamp(2.5rem, 4.2vw, 3.5rem);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .overview-label {
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .overview-sub {
+        margin: 8px 0 0;
+        font-size: 0.9rem;
+        color: var(--ink-muted);
+      }
+
+      .kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(110px, 1fr));
+        gap: 20px;
+      }
+
+      .kpi-val {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .kpi-lbl {
+        margin-top: 2px;
+        font-size: 0.78rem;
+        color: var(--ink-subtle);
+      }
+
+      /* Interactive Pillar Selector Tabs */
+      .pillar-tabs {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+        padding: 20px 0 16px;
+      }
+
+      .pillar-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--canvas-soft);
+        color: var(--ink-muted);
+        border-radius: 10px;
+        padding: 11px 12px;
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .pillar-tab:hover {
+        border-color: var(--border-strong);
+        color: var(--ink);
+      }
+
+      .pillar-tab[aria-selected='true'] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #ffffff;
+      }
+
+      .pillar-detail {
+        background: var(--canvas-soft);
+        border-radius: 12px;
+        padding: 18px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .pillar-detail-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .pillar-detail-copy {
+        margin: 4px 0 0;
+        font-size: 0.9rem;
+        color: var(--ink-muted);
+        max-width: 70ch;
+      }
+
+      .overview-foot {
+        margin-top: 20px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .overview-notes {
+        font-size: 0.84rem;
+        color: var(--ink-subtle);
+      }
+
+      .btn-overview-launch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 0.875rem;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, transform 150ms ease;
+      }
+
+      .btn-overview-launch:hover {
+        background: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+
+      /* Stacked White Feature Section (PortWatch ranked-list rhythm) */
+      .section {
+        padding: 64px 0 0;
+      }
+
+      .section-head {
+        max-width: 68ch;
+        margin-bottom: 28px;
+      }
+
+      .section-kicker {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      .section-title {
+        margin: 6px 0 0;
+        font-size: clamp(1.75rem, 3vw, 2.25rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+        color: var(--ink);
+        text-wrap: balance;
+      }
+
+      .section-desc {
+        margin: 10px 0 0;
+        font-size: 0.975rem;
+        color: var(--ink-muted);
+      }
+
+      .feature-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .feature-row {
+        background: var(--canvas);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 22px 24px;
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) auto;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .feature-num {
+        font-family: var(--font-mono);
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--ink-subtle);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .feature-title {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+
+      .feature-body {
+        margin: 6px 0 0;
+        font-size: 0.925rem;
+        color: var(--ink-muted);
+        max-width: 68ch;
+      }
+
+      .feature-specs {
+        margin-top: 10px;
+        font-size: 0.8125rem;
+        color: var(--ink-subtle);
+      }
+
+      .feature-right {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .feature-stat {
+        font-family: var(--font-mono);
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--ink);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .feature-action {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+
+      .feature-action:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      /* Architecture & Zero-Log Comparison */
+      .arch-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        align-items: stretch;
+      }
+
+      .arch-card {
+        background: var(--canvas-soft);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .arch-card h3 {
+        margin: 0;
+        font-size: 1.1875rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .arch-card p {
+        margin: 10px 0 0;
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
+      }
+
+      .arch-list {
+        margin: 18px 0 0;
+        padding: 18px 0 0;
+        border-top: 1px solid var(--border);
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 0.875rem;
+        color: var(--ink);
+      }
+
+      .arch-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .arch-list span:last-child {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--ink-muted);
+        text-align: right;
+      }
+
+      /* Bottom Redirect Banner */
+      .cta-section {
+        padding: 64px 0 72px;
+      }
+
+      .cta-banner {
+        background: var(--hero-bg);
+        color: #ffffff;
+        border-radius: 20px;
+        padding: 36px 36px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .cta-banner h2 {
+        margin: 0;
+        font-size: clamp(1.5rem, 2.8vw, 2rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: #ffffff;
+      }
+
+      .cta-banner p {
+        margin: 8px 0 0;
+        color: #cbd5e1;
+        font-size: 0.95rem;
+        max-width: 58ch;
+      }
+
+      /* Footer */
+      .site-footer {
+        border-top: 1px solid var(--border);
+        padding: 28px 0 40px;
+        font-size: 0.84rem;
+        color: var(--ink-subtle);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .footer-links {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .footer-links a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      @media (max-width: 960px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+        }
+        .kpi-strip {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .pillar-tabs {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .arch-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .header-inner {
+          gap: 12px;
+        }
+        .main-nav {
+          display: none;
+        }
+        .hero-band {
+          padding: 44px 0 88px;
+        }
+        .overview-card {
+          padding: 22px 18px;
+        }
+        .pillar-tabs {
+          grid-template-columns: 1fr;
+        }
+        .feature-row {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .feature-right {
+          align-items: flex-start;
+          text-align: left;
+          flex-direction: row;
+          justify-content: space-between;
+          width: 100%;
+          padding-top: 8px;
+          border-top: 1px solid var(--border);
+        }
+        .cta-banner {
+          padding: 28px 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand-wordmark">SwarmCord</a>
+
+        <nav class="main-nav" aria-label="Primary">
+          <a href="#overview">Overview</a>
+          <a href="#capabilities">Capabilities</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#launch">Redirect</a>
+        </nav>
+
+        <a
+          href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+          data-app-redirect
+          class="header-cta"
+        >
+          Open App
+        </a>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero-band">
+        <div class="hero-backdrop" aria-hidden="true">
+          <img
+            src="assets/swarmcord_hero_skyline.jpg"
+            alt=""
+            referrerpolicy="no-referrer"
+            onerror="this.style.display='none'"
+          />
+          <div class="hero-scrim"></div>
+        </div>
+
+        <div class="container hero-grid">
+          <div>
+            <h1 class="hero-title">
+              Does private chat need central servers?
+              <span class="hero-verdict">Zero logs.</span>
+            </h1>
+            <p class="hero-lead">
+              SwarmCord is a real-time Discord-style communication app that connects browsers directly over WebRTC
+              magnet rooms and one-on-one peer links. Text, file attachments, voice channels, screen sharing, and
+              soundboards travel peer-to-peer with zero server message logging.
+            </p>
+            <div class="hero-actions">
+              <a
+                href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                data-app-redirect
+                class="btn-primary-launch"
+              >
+                <span>Open Live App</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <a href="#capabilities" class="link-secondary-hero">See how it works &darr;</a>
+            </div>
+          </div>
+
+          <div class="hero-panels">
+            <div class="hero-glass-card">
+              <div class="glass-kicker">Magnet &amp; 1-on-1 Protocol</div>
+              <div class="glass-metric">0 Logs &middot; RAM Only</div>
+              <p class="glass-copy">
+                Create a community server with a <span style="font-family: var(--font-mono)">magnet:?xt=urn:btih:</span>
+                link or add someone directly by profile name or personal <span style="font-family: var(--font-mono)">?dm=</span> link.
+              </p>
+              <div class="glass-meta">Browser-to-browser WebRTC DataChannels &middot; Direct MediaStreams</div>
+            </div>
+
+            <div class="hero-glass-card">
+              <div class="glass-kicker">Ephemeral by Default</div>
+              <p class="glass-copy" style="margin-top: 4px">
+                Every session starts blank with a drawn doodle avatar until you pick a username. Need persistence?
+                Claim an account with email and password to keep your server bookmarks synced, or hit Panic Wipe anytime
+                to clear memory immediately.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="overview" class="overview-wrap">
+        <div class="container">
+          <div class="overview-card">
+            <div class="overview-top">
+              <div>
+                <div class="overview-eyebrow">Architecture Overview &middot; Browser-Native WebRTC Mesh</div>
+                <div class="overview-big">
+                  <span class="overview-figure">100%</span>
+                  <span class="overview-label">Peer-to-Peer Communication</span>
+                </div>
+                <p class="overview-sub">
+                  Built for private group servers and instant two-person voice or text sessions without stored chat history.
+                </p>
+              </div>
+
+              <div class="kpi-strip">
+                <div>
+                  <div class="kpi-val">0 Bytes</div>
+                  <div class="kpi-lbl">Messages logged</div>
+                </div>
+                <div>
+                  <div class="kpi-val">1-Click</div>
+                  <div class="kpi-lbl">Name or link DM</div>
+                </div>
+                <div>
+                  <div class="kpi-val">RBAC</div>
+                  <div class="kpi-lbl">Custom server roles</div>
+                </div>
+                <div>
+                  <div class="kpi-val">Panic Wipe</div>
+                  <div class="kpi-lbl">Instant RAM reset</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pillar-tabs" role="tablist" aria-label="Core SwarmCord capabilities">
+              <button type="button" class="pillar-tab" role="tab" aria-selected="true" data-pillar="0">
+                01. 1-on-1 Direct P2P
+              </button>
+              <button type="button" class="pillar-tab" role="tab" aria-selected="false" data-pillar="1">
+                02. Magnet Link Servers
+              </button>
+              <button type="button" class="pillar-tab" role="tab" aria-selected="false" data-pillar="2">
+                03. Voice &amp; Soundboard
+              </button>
+              <button type="button" class="pillar-tab" role="tab" aria-selected="false" data-pillar="3">
+                04. Screen Sharing
+              </button>
+              <button type="button" class="pillar-tab" role="tab" aria-selected="false" data-pillar="4">
+                05. Roles &amp; Profiles
+              </button>
+            </div>
+
+            <div class="pillar-detail" id="pillar-detail">
+              <div>
+                <div class="pillar-detail-title" id="pillar-title">Add people by profile name or personal link</div>
+                <p class="pillar-detail-copy" id="pillar-copy">
+                  Look up online peers by username or share your personal ?dm= link to open a dedicated two-person
+                  WebRTC tunnel supporting live messages, replies, attachments, voice calls, screen share, and soundboard clips.
+                </p>
+              </div>
+              <a
+                href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                data-app-redirect
+                class="btn-overview-launch"
+              >
+                Try in App &rarr;
+              </a>
+            </div>
+
+            <div class="overview-foot">
+              <div class="overview-notes">
+                No installation required &middot; Works on desktop and mobile browsers &middot; Optional trackerless SDP exchange
+              </div>
+              <a
+                href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                data-app-redirect
+                class="btn-overview-launch"
+              >
+                Open SwarmCord &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="capabilities" class="section">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Core Capabilities</div>
+            <h2 class="section-title">Everything expected from a modern server chat, moved out of central databases</h2>
+            <p class="section-desc">
+              Each feature runs inside your browser session and replicates state strictly across currently connected peers.
+            </p>
+          </div>
+
+          <div class="feature-stack">
+            <article class="feature-row">
+              <div class="feature-num">01</div>
+              <div>
+                <h3 class="feature-title">Direct 1-on-1 P2P Messaging &amp; Calling</h3>
+                <p class="feature-body">
+                  Add anyone by searching their profile name in the ephemeral RAM-only directory, sharing your personal
+                  invite link, or clicking Direct Message on a server member. Both browsers automatically negotiate a
+                  symmetric two-person mesh.
+                </p>
+                <div class="feature-specs">
+                  Ephemeral name search &middot; Personal ?dm= invite links &middot; Voice call &amp; screen share inside DMs
+                </div>
+              </div>
+              <div class="feature-right">
+                <div class="feature-stat">2-Peer Mesh</div>
+                <a
+                  href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                  data-app-redirect
+                  class="feature-action"
+                >
+                  Open App &rarr;
+                </a>
+              </div>
+            </article>
+
+            <article class="feature-row">
+              <div class="feature-num">02</div>
+              <div>
+                <h3 class="feature-title">Magnet-Link Communities &amp; Server Invites</h3>
+                <p class="feature-body">
+                  Create servers with multiple text and voice channels, custom server icons, and banners. Share a
+                  magnet link or direct URL invite so friends join with just a profile name and optional picture.
+                </p>
+                <div class="feature-specs">
+                  magnet:?xt=urn:btih: rooms &middot; Trackerless Offer/Answer fallback &middot; Zero preloaded servers
+                </div>
+              </div>
+              <div class="feature-right">
+                <div class="feature-stat">40-Hex Hash</div>
+                <a
+                  href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                  data-app-redirect
+                  class="feature-action"
+                >
+                  Open App &rarr;
+                </a>
+              </div>
+            </article>
+
+            <article class="feature-row">
+              <div class="feature-num">03</div>
+              <div>
+                <h3 class="feature-title">Live Voice Channels &amp; Broadcast Soundboard</h3>
+                <p class="feature-body">
+                  Drop into low-latency WebRTC voice channels with speaking-ring detection, mute/deafen controls, and a
+                  built-in Web Audio soundboard mixed cleanly into the outgoing audio stream for every connected peer.
+                </p>
+                <div class="feature-specs">
+                  AudioWorklet-free mixer &middot; 6 synthesized clips &middot; Per-peer audio monitoring
+                </div>
+              </div>
+              <div class="feature-right">
+                <div class="feature-stat">Real-Time</div>
+                <a
+                  href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                  data-app-redirect
+                  class="feature-action"
+                >
+                  Open App &rarr;
+                </a>
+              </div>
+            </article>
+
+            <article class="feature-row">
+              <div class="feature-num">04</div>
+              <div>
+                <h3 class="feature-title">Screen Sharing &amp; Interactive Canvas Broadcast</h3>
+                <p class="feature-body">
+                  Stream your desktop display or window directly to voice participants, or launch the built-in real-time
+                  canvas broadcast feed when presenting inside browser environments without native screen capture.
+                </p>
+                <div class="feature-specs">
+                  1080p video tracks &middot; Multi-participant stream grid &middot; Fullscreen theater view
+                </div>
+              </div>
+              <div class="feature-right">
+                <div class="feature-stat">P2P Video</div>
+                <a
+                  href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                  data-app-redirect
+                  class="feature-action"
+                >
+                  Open App &rarr;
+                </a>
+              </div>
+            </article>
+
+            <article class="feature-row">
+              <div class="feature-num">05</div>
+              <div>
+                <h3 class="feature-title">Custom Server Roles, Drawn Avatars &amp; Claimed Accounts</h3>
+                <p class="feature-body">
+                  Configure hierarchical RBAC roles with colors, hoist grouping, and granular permissions. Start with an
+                  automatically generated doodle avatar, customize banners, and optionally claim an account to keep your
+                  server list across sessions.
+                </p>
+                <div class="feature-specs">
+                  Hierarchical permissions &middot; Custom profile banners &middot; Instant Panic Wipe button
+                </div>
+              </div>
+              <div class="feature-right">
+                <div class="feature-stat">Full RBAC</div>
+                <a
+                  href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+                  data-app-redirect
+                  class="feature-action"
+                >
+                  Open App &rarr;
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="section">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Privacy Model</div>
+            <h2 class="section-title">Designed so the server cannot read or archive your conversations</h2>
+          </div>
+
+          <div class="arch-grid">
+            <div class="arch-card">
+              <div>
+                <h3>What Stays Strictly Peer-to-Peer</h3>
+                <p>
+                  All messages, replies, emoji reactions, file transfers, voice streams, screen shares, and soundboard
+                  events travel directly between connected browsers and live strictly in volatile RAM.
+                </p>
+              </div>
+              <ul class="arch-list">
+                <li><span>Chat history &amp; attachments</span><span>RAM only &middot; cleared on wipe</span></li>
+                <li><span>Voice &amp; screen media streams</span><span>Direct WebRTC DTLS-SRTP</span></li>
+                <li><span>Signaling relay</span><span>Stateless in-memory socket</span></li>
+                <li><span>Panic Wipe shield button</span><span>Resets identity &amp; drops mesh</span></li>
+              </ul>
+            </div>
+
+            <div class="arch-card">
+              <div>
+                <h3>Optional Claimed Account Sync</h3>
+                <p>
+                  If you choose to claim your profile with email and password, only your display profile and server
+                  magnet bookmarks are stored so you do not lose your servers when switching devices.
+                </p>
+              </div>
+              <ul class="arch-list">
+                <li><span>Default join mode</span><span>Anonymous username + doodle</span></li>
+                <li><span>Email &amp; password claim</span><span>Optional Firebase Auth</span></li>
+                <li><span>Saved account data</span><span>Display profile &amp; server magnets</span></li>
+                <li><span>Logged chat messages</span><span>0 messages stored</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="launch" class="cta-section">
+        <div class="container">
+          <div class="cta-banner">
+            <div>
+              <h2>Ready to open SwarmCord?</h2>
+              <p>
+                Jump directly into the live application to choose your username, start a magnet server, or connect
+                peer-to-peer with a friend.
+              </p>
+            </div>
+            <a
+              href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+              data-app-redirect
+              class="btn-primary-launch"
+            >
+              <span>Redirect to SwarmCord App</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>SwarmCord &middot; Zero-Log Peer-to-Peer Chat, Voice &amp; Screen Share</div>
+        <div class="footer-links">
+          <a href="#overview">Overview</a>
+          <a href="#capabilities">Capabilities</a>
+          <a href="#privacy">Privacy</a>
+          <a
+            href="https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app"
+            data-app-redirect
+          >
+            Open Live App
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var DEFAULT_APP_URL = 'https://ais-pre-ykqyzzrqbxaesahfqher7r-787775893512.us-west2.run.app';
+        var params = new URLSearchParams(window.location.search);
+        var override = params.get('app');
+        var targetUrl = DEFAULT_APP_URL;
+
+        if (override && /^https?:\/\//i.test(override)) {
+          targetUrl = override;
+        }
+
+        var redirectLinks = document.querySelectorAll('[data-app-redirect]');
+        for (var i = 0; i < redirectLinks.length; i++) {
+          redirectLinks[i].setAttribute('href', targetUrl);
+        }
+
+        var pillars = [
+          {
+            title: 'Add people by profile name or personal link',
+            copy: 'Look up online peers by username or share your personal ?dm= link to open a dedicated two-person WebRTC tunnel supporting live messages, replies, attachments, voice calls, screen share, and soundboard clips.'
+          },
+          {
+            title: 'Spin up Discord-style servers from magnet hashes',
+            copy: 'Create servers with multiple text and voice channels, custom banners, and shareable invite URLs. Every new session starts clean with zero preloaded communities.'
+          },
+          {
+            title: 'Talk in real time with a shared P2P soundboard',
+            copy: 'Join WebRTC voice rooms with mute/deafen controls, live speaking rings, and 6 synthesized soundboard clips injected directly into the peer audio mix.'
+          },
+          {
+            title: 'Stream displays or interactive canvas feeds',
+            copy: 'Share your screen over direct peer video tracks or trigger a live canvas broadcast so everyone in the room or DM call can watch in full screen.'
+          },
+          {
+            title: 'Manage hierarchical roles and optional claimed accounts',
+            copy: 'Create custom color-coded roles with granular permissions, start with a generated doodle avatar, and optionally claim your account to keep server bookmarks while chats remain zero-log.'
+          }
+        ];
+
+        var tabs = document.querySelectorAll('.pillar-tab');
+        var titleEl = document.getElementById('pillar-title');
+        var copyEl = document.getElementById('pillar-copy');
+
+        for (var j = 0; j < tabs.length; j++) {
+          tabs[j].addEventListener('click', function () {
+            var idx = Number(this.getAttribute('data-pillar'));
+            if (!pillars[idx]) return;
+            for (var k = 0; k < tabs.length; k++) {
+              tabs[k].setAttribute('aria-selected', tabs[k] === this ? 'true' : 'false');
+            }
+            if (titleEl) titleEl.textContent = pillars[idx].title;
+            if (copyEl) copyEl.textContent = pillars[idx].copy;
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
